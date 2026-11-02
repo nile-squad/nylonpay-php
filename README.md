@@ -10,7 +10,7 @@ Server-side PHP SDK for integrating Nylon Pay payment operations into your appli
 composer require nile-squad/nylonpay-php
 ```
 
-Requires PHP 8.1+ with `ext-curl`, `ext-json`, `ext-openssl`, and `ext-mbstring`.
+Requires PHP 8.3.36+, 8.4.27+ or 8.5.12+ with `ext-curl`, `ext-json`, `ext-openssl`, and `ext-mbstring`.
 
 ## Quick Start
 
@@ -159,7 +159,7 @@ Categories: `auth`, `validation`, `limit`, `rate_limit`, `account`, `provider`, 
 
 ## Development
 
-Requires PHP 8.2+ with `curl`, `json`, `mbstring`, `openssl`, and Composer.
+Requires PHP 8.3.36+, 8.4.27+ or 8.5.12+ with `curl`, `json`, `mbstring`, `openssl`, and Composer.
 
 ```bash
 composer install
