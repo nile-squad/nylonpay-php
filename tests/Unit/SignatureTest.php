@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NileSquad\NylonPay\Tests\Unit;
 
 use NileSquad\NylonPay\Signature;
+use NileSquad\NylonPay\VerifyResponse;
 use PHPUnit\Framework\TestCase;
 
 final class SignatureTest extends TestCase
@@ -24,5 +25,14 @@ final class SignatureTest extends TestCase
 
         self::assertNotSame($a, $b);
         self::assertSame('[1,2,3]', $a);
+    }
+
+    public function testAnEmptyObjectInASignedResponseVerifiesWhenDecodedAsObjects(): void
+    {
+        $body = '{"metadata":{},"reference":"r-1","tags":[]}';
+        $signature = hash_hmac('sha256', $body, 'secret');
+
+        self::assertTrue(VerifyResponse::verify(json_decode($body, false), $signature, 'secret'));
+        self::assertFalse(VerifyResponse::verify(json_decode($body, true), $signature, 'secret'));
     }
 }

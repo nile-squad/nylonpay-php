@@ -211,7 +211,7 @@ final class Transport
             $data = $responseBody['data'] ?? null;
 
             if ($status === true) {
-                return $this->verifySuccessResponse($data, $headers);
+                return $this->verifySuccessResponse($data, self::signedForm($rawBody), $headers);
             }
 
             return $this->errorResult(ParseError::parse($message));
@@ -278,7 +278,7 @@ final class Transport
      * @param array<string, string> $headers
      * @return Result<mixed, string>
      */
-    private function verifySuccessResponse(mixed $data, array $headers): Result
+    private function verifySuccessResponse(mixed $data, mixed $signedData, array $headers): Result
     {
         [$strippedData, $responseSignature] = $this->stripResponseSignature($data);
 
@@ -290,7 +290,7 @@ final class Transport
             ));
         }
 
-        if (!VerifyResponse::verify($strippedData, $responseSignature, $this->config['apiSecret'])) {
+        if (!VerifyResponse::verify(self::withoutSignature($signedData), $responseSignature, $this->config['apiSecret'])) {
             return $this->errorResult(new SdkError(
                 'INTERNAL',
                 'Could not verify the server response',
@@ -308,6 +308,32 @@ final class Transport
         }
 
         return Result::ok($unboundData);
+    }
+
+    /**
+     * The response's `data` decoded with JSON objects kept as objects.
+     *
+     * WHY: the server signs `{}` and PHP arrays cannot tell `{}` from `[]`, so
+     * a body decoded into arrays re-encodes an empty object as `[]` and never
+     * matches. Merchant code still gets arrays; only the check reads this.
+     */
+    private static function signedForm(string $rawBody): mixed
+    {
+        $decoded = json_decode($rawBody, false);
+
+        return $decoded instanceof \stdClass ? ($decoded->data ?? null) : null;
+    }
+
+    private static function withoutSignature(mixed $signedData): mixed
+    {
+        if (!$signedData instanceof \stdClass) {
+            return $signedData;
+        }
+
+        $copy = clone $signedData;
+        unset($copy->_responseSignature);
+
+        return $copy;
     }
 
     /** @return array{0: mixed, 1: string|null} */

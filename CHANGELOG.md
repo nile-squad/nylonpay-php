@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `getTransaction` and other signed responses that contain an empty object, such as empty `metadata`, now verify instead of failing with "Could not verify the server response".
+
+### Changed
+
+- Requires PHP 8.3.36+, 8.4.27+ or 8.5.12+, the releases that fix the two critical October 2026 PHP flaws.
+
 ## 0.3.0
 
 Upgrading from 0.2.1.
