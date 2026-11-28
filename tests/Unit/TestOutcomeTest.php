@@ -193,4 +193,84 @@ final class TestOutcomeTest extends TestCase
 
         self::assertCount(0, $this->requests);
     }
+
+    public function testCollectPaymentForwardsTrimmedSmsOnWire(): void
+    {
+        $sdk = $this->sdkWithCapture();
+        $sdk->collectPayment([
+            ...$this->collectBase(),
+            'sms' => ['message' => '  Thanks. Your loan balance is UGX 40,000.  '],
+        ]);
+
+        self::assertSame(
+            ['message' => 'Thanks. Your loan balance is UGX 40,000.'],
+            $this->lastWirePayload()['sms'] ?? null
+        );
+    }
+
+    public function testOmittedSmsIsAbsentFromWire(): void
+    {
+        $sdk = $this->sdkWithCapture();
+        $sdk->collectPayment($this->collectBase());
+
+        self::assertArrayNotHasKey('sms', $this->lastWirePayload());
+    }
+
+    public function testSmsMessageOf160CharactersIsAccepted(): void
+    {
+        $sdk = $this->sdkWithCapture();
+        $sdk->collectPayment([...$this->collectBase(), 'sms' => ['message' => str_repeat('a', 160)]]);
+
+        $sms = $this->lastWirePayload()['sms'] ?? null;
+        self::assertIsArray($sms);
+        self::assertSame(160, strlen((string) $sms['message']));
+    }
+
+    public function testSmsMessageLengthCountsEmojiAsTwo(): void
+    {
+        $sdk = $this->sdkWithCapture();
+        $sdk->collectPayment([...$this->collectBase(), 'sms' => ['message' => str_repeat("\u{1F600}", 80)]]);
+        self::assertCount(1, $this->requests);
+
+        try {
+            $sdk->collectPayment([...$this->collectBase(), 'sms' => ['message' => str_repeat("\u{1F600}", 81)]]);
+            self::fail('Expected SdkException for an over-long sms.message');
+        } catch (SdkException $e) {
+            self::assertStringContainsString('sms.message is too long for one SMS', $e->getMessage());
+        }
+
+        self::assertCount(1, $this->requests);
+    }
+
+    public function testEmptySmsMessageThrowsBeforeNetwork(): void
+    {
+        $sdk = $this->sdkWithCapture();
+
+        foreach (['', '   '] as $message) {
+            try {
+                $sdk->collectPayment([...$this->collectBase(), 'sms' => ['message' => $message]]);
+                self::fail('Expected SdkException for an empty sms.message');
+            } catch (SdkException $e) {
+                self::assertSame('validation', $e->category);
+                self::assertStringContainsString('sms.message cannot be empty', $e->getMessage());
+            }
+        }
+
+        self::assertCount(0, $this->requests);
+    }
+
+    public function testSmsMessageOver160CharactersThrowsBeforeNetwork(): void
+    {
+        $sdk = $this->sdkWithCapture();
+
+        try {
+            $sdk->collectPayment([...$this->collectBase(), 'sms' => ['message' => str_repeat('a', 161)]]);
+            self::fail('Expected SdkException for an over-long sms.message');
+        } catch (SdkException $e) {
+            self::assertSame('validation', $e->category);
+            self::assertStringContainsString('sms.message is too long for one SMS', $e->getMessage());
+        }
+
+        self::assertCount(0, $this->requests);
+    }
 }

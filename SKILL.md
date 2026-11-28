@@ -159,6 +159,11 @@ Verification never throws, it returns `false` on any failure.
 
 - Use the raw, unparsed body for `verifyWebhookSignature`.
 - Card payments only via hosted `createInvoice` (read `paymentLink`).
+- `'sms' => ['message' => ...]` on `collectPayment` or `collectPaymentAndResolve`
+  sends your own text to the payer when the payment succeeds. The text is 1 to 160
+  characters after trimming, else a validation error. Each SMS costs 50 UGX from
+  the main UGX wallet; with a short wallet the SMS is skipped and nothing is
+  charged. Sandbox payments never send.
 - Idempotency: pass a stable UUID `reference` you own, or omit it for an
   auto-generated UUID v4. Non-UUID values throw a validation error.
 - Array keys use camelCase (`phoneNumber`, `apiKey`, `paymentLink`), same as

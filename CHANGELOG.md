@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `'sms' => ['message' => ...]` on `collectPayment` and `collectPaymentAndResolve` sends your own text to the payer when the payment succeeds. The text is 1 to 160 characters after trimming, else a `validation` error. Each SMS costs 50 UGX from your main UGX wallet. If the wallet is short or SMS is unavailable for your account, the SMS is skipped and nothing is charged. With SMS Notifications on, your text replaces the standard success SMS. Sandbox payments never send.
+
 ### Fixed
 
 - `getTransaction` and other signed responses that contain an empty object, such as empty `metadata`, now verify instead of failing with "Could not verify the server response".

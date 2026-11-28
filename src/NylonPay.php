@@ -15,6 +15,9 @@ final class NylonPay
 {
     private const UUID_REGEX = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
+    /** One SMS: the longest custom text we send for a collection. */
+    private const SMS_MESSAGE_MAX_LENGTH = 160;
+
     private readonly Transport $transport;
 
     /** @var array<string, mixed> */
@@ -498,6 +501,7 @@ final class NylonPay
 
         $this->validateTestOutcome($input['testOutcome'] ?? null);
         $this->validateSandboxPrompt($input['prompt'] ?? null);
+        $sms = $this->normalizeSms($input['sms'] ?? null);
 
         $method = $input['method'] ?? 'mobileMoney';
         if ($method === 'bank' && !isset($input['bank'])) {
@@ -507,6 +511,9 @@ final class NylonPay
         $payload = $input;
         $payload['reference'] = $reference;
         $payload['customer'] = array_merge($customer, ['phoneNumber' => $normalizedPhone]);
+        if ($sms !== null) {
+            $payload['sms'] = $sms;
+        }
 
         return $payload;
     }
@@ -618,6 +625,48 @@ final class NylonPay
         if ($prompt !== null && !in_array($prompt, Config::SANDBOX_PROMPTS, true)) {
             throw ParseError::createSdkException(new SdkError('VALIDATION', 'prompt must be "pin"'));
         }
+    }
+
+    /**
+     * Validate the optional custom SMS and return it trimmed, or null when the
+     * merchant did not ask for one. The length rule counts the trimmed text, so
+     * the wire carries exactly what was counted. Runs on `before*` hook output
+     * too, like validateTestOutcome.
+     *
+     * @return array{message: string}|null
+     */
+    private function normalizeSms(mixed $sms): ?array
+    {
+        if ($sms === null) {
+            return null;
+        }
+
+        $message = is_array($sms) && is_string($sms['message'] ?? null) ? trim($sms['message']) : '';
+        if ($message === '') {
+            throw ParseError::createSdkException(new SdkError(
+                'VALIDATION',
+                'sms.message cannot be empty. Write the text to send, up to ' . self::SMS_MESSAGE_MAX_LENGTH . ' characters.',
+            ));
+        }
+
+        if ($this->utf16Length($message) > self::SMS_MESSAGE_MAX_LENGTH) {
+            throw ParseError::createSdkException(new SdkError(
+                'VALIDATION',
+                'sms.message is too long for one SMS. Use ' . self::SMS_MESSAGE_MAX_LENGTH . ' characters or fewer.',
+            ));
+        }
+
+        return ['message' => $message];
+    }
+
+    /**
+     * Length in UTF-16 code units, the way JavaScript's `String.length` counts.
+     * The SMS length rule counts like the TypeScript SDK and the backend do, so
+     * an emoji counts as two and every SDK accepts exactly the same texts.
+     */
+    private function utf16Length(string $text): int
+    {
+        return intdiv(strlen(mb_convert_encoding($text, 'UTF-16LE', 'UTF-8')), 2);
     }
 
     private function resolveReference(?string $reference): string
