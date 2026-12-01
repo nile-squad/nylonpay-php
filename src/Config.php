@@ -62,7 +62,7 @@ final class Config
     public const SANDBOX_PROMPTS = ['pin'];
 
     /** @var list<string> */
-    public const NO_NYLON_FLOOR_CURRENCIES = ['CDF', 'KES', 'RWF', 'TZS'];
+    public const NO_NYLON_FLOOR_CURRENCIES = ['CDF', 'KES', 'RWF', 'TZS', 'XAF'];
 
     public static function hasNoNylonFloor(string $currency): bool
     {

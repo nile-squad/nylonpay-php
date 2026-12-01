@@ -18,7 +18,19 @@ final class PhoneTest extends TestCase
         self::assertSame('250781234567', Phone::normalize('0781234567', 'RWF'));
         self::assertSame('243812345678', Phone::normalize('0812345678', 'CDF'));
         self::assertSame('260763456789', Phone::normalize('0763456789', 'ZMW'));
-        self::assertSame('237671234567', Phone::normalize('0671234567', 'XAF'));
+    }
+
+    public function testRepublicOfCongoLocalNumberKeepsItsZero(): void
+    {
+        self::assertSame('242061234567', Phone::normalize('061234567', 'XAF'));
+        self::assertSame('242061234567', Phone::normalize('06 123 4567', 'XAF'));
+        self::assertSame('242051234567', Phone::normalize('051234567', 'XAF'));
+    }
+
+    public function testRepublicOfCongoInternationalNumberPassesThrough(): void
+    {
+        self::assertSame('242061234567', Phone::normalize('+242 06 123 4567', 'XAF'));
+        self::assertSame('242061234567', Phone::normalize('+242061234567'));
     }
 
     public function testNineDigitLocalNumberTakesDialCode(): void

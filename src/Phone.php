@@ -16,7 +16,7 @@ final class Phone
         'RWF' => '250',
         'TZS' => '255',
         'UGX' => '256',
-        'XAF' => '237',
+        'XAF' => '242',
         'ZMW' => '260',
     ];
 
@@ -29,7 +29,8 @@ final class Phone
         if (str_starts_with($normalized, '0') && strlen($normalized) === 10) {
             $normalized = $dial . substr($normalized, 1);
         } elseif (preg_match('/^\d{9}$/', $normalized) === 1) {
-            // A local number typed without its 0; every market uses 9 digits.
+            // A 9-digit local number: typed without its 0, or a Republic of
+            // Congo number, whose 0 stays. Every market uses 9 digits.
             $normalized = $dial . $normalized;
         }
 

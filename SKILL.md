@@ -55,7 +55,7 @@ $nylon = createNylonPay([
   both are set. The `AndResolve` variants can wait about 2 minutes with `prompt`, so
   raise `maxPollDurationMs` above that if you cap polling.
 - Amounts are integers in the currency's smallest tracked unit (for example `10000`).
-- Supported currencies: `USD`, `EUR`, `GBP`, `KES`, `UGX`, `TZS`, `RWF`, `CDF`.
+- Supported currencies: `USD`, `EUR`, `GBP`, `KES`, `UGX`, `TZS`, `RWF`, `CDF`, `XAF`.
 - Operations take one associative array.
 
 ## Result type, read before writing any call
