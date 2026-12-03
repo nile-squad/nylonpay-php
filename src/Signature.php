@@ -78,7 +78,12 @@ final class Signature
     {
         $sorted = self::sortValue($payload);
 
-        return json_encode($sorted, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        // JSON_UNESCAPED_LINE_TERMINATORS: JS writes U+2028 and U+2029 as they are; PHP
+        // escapes them (\u2028) by default, which would sign different bytes.
+        return json_encode(
+            $sorted,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS | JSON_THROW_ON_ERROR,
+        );
     }
 
     /**

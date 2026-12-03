@@ -108,13 +108,17 @@ final class PaymentInstance
             return $this->status === 'successful' ? $this->transaction : null;
         }
 
+        $isTerminal = in_array($this->status, self::TERMINAL_STATES, true);
+
+        // A finished payment gets its one terminal event from handleTerminalState,
+        // with the transaction attached. Emitting it here as well would fire it twice.
         $initialEvent = self::STATUS_TO_EVENT[$this->status] ?? null;
-        if ($initialEvent !== null && $initialEvent !== $this->lastStatusEvent) {
+        if (!$isTerminal && $initialEvent !== null && $initialEvent !== $this->lastStatusEvent) {
             $this->lastStatusEvent = $initialEvent;
             $this->emitEvent($initialEvent);
         }
 
-        if (in_array($this->status, self::TERMINAL_STATES, true)) {
+        if ($isTerminal) {
             $this->handleTerminalState($this->status);
         } else {
             while (!$this->resolved) {

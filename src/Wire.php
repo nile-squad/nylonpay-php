@@ -22,6 +22,13 @@ final class Wire
                 continue;
             }
 
+            if ($key === 'metadata' && is_array($value)) {
+                // The merchant's own map goes out as a JSON object exactly as given. As
+                // an array, an empty map becomes [] and keys "0", "1" become a list.
+                $result[$key] = (object) $value;
+                continue;
+            }
+
             if (is_array($value)) {
                 if (array_is_list($value)) {
                     $result[$key] = array_map(

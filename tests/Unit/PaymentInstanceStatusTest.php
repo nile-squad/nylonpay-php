@@ -40,4 +40,24 @@ final class PaymentInstanceStatusTest extends TestCase
         self::assertIsArray($map);
         self::assertSame('processing', $map['on_hold']);
     }
+    public function testAPaymentAlreadyFinishedFiresItsTerminalEventOnceWithTheTransaction(): void
+    {
+        $transaction = ['reference' => 'ref-1', 'status' => 'successful', 'amount' => 1000];
+        $instance = new PaymentInstance(
+            ['reference' => 'ref-1', 'status' => 'successful'],
+            [
+                'fetchStatus' => static fn (): Result => Result::err('unused'),
+                'fetchTransaction' => static fn (): Result => Result::ok($transaction),
+            ],
+        );
+        $heard = [];
+        $instance->on('success', static function (array $data) use (&$heard): void {
+            $heard[] = $data['transaction'];
+        });
+
+        $result = $instance->wait();
+
+        self::assertSame([$transaction], $heard);
+        self::assertSame($transaction, $result);
+    }
 }

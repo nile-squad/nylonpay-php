@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+Upgrading from 0.3.0.
 
 ### Added
 
@@ -8,6 +10,15 @@
 - `'currency' => 'XAF'` for the Republic of Congo, on MTN and Airtel. Amounts are whole francs. `XAF` has no Nylon minimum, the same as `KES`, `TZS`, `RWF` and `CDF`.
 
 ### Fixed
+
+- `metadata` always goes out as a JSON object, exactly as you wrote it. An empty `metadata => []` used to be sent as `[]` and refused, and keys such as `"0"` and `"1"` turned into a list.
+- Text containing the line separators U+2028 or U+2029 now signs correctly. PHP wrote them as `\u2028`, the server reads them as they are, so the signatures did not match and the request failed.
+- `off()` now removes a handler added with `once()`. It was never found, so the handler still ran.
+- A payment that is already finished when `wait()` starts fires its `success`, `failed` or `cancelled` event once, with the transaction. It fired twice, the first time without one.
+- A response body over 10 MB is now an `INTERNAL` error after one try. It was reported as an unreachable server and sent again three times.
+- A `reference` with a newline after the UUID is refused before anything is sent, as the server does.
+- `testOutcome` accepts `pin_invalid` and `prompt_expired`, the two sandbox outcomes the server already accepted. `FAILURE_CODES` and `SANDBOX_TEST_OUTCOMES` list them, so a transaction that failed with either now has a code your types know.
+- `collectPaymentAndResolve` with `sms` now sends the text. The server ignored it before (needs the matching Nylon Pay server release).
 
 - `Phone::normalize` gives a local `XAF` number the Republic of Congo dial code `242` and keeps its leading `0`: `06 123 4567` becomes `242061234567`. `+242 06 123 4567` passes through as `242061234567`.
 - `getTransaction` and other signed responses that contain an empty object, such as empty `metadata`, now verify instead of failing with "Could not verify the server response".

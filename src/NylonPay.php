@@ -13,7 +13,7 @@ namespace NileSquad\NylonPay;
  */
 final class NylonPay
 {
-    private const UUID_REGEX = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
+    private const UUID_REGEX = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D';
 
     /** One SMS: the longest custom text we send for a collection. */
     private const SMS_MESSAGE_MAX_LENGTH = 160;

@@ -56,6 +56,8 @@ final class Config
         'internal_error',
         'limit_exceeded',
         'cancelled',
+        'pin_invalid',
+        'prompt_expired',
     ];
 
     /** @var list<string> */

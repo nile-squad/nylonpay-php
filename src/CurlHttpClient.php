@@ -75,13 +75,9 @@ final class CurlHttpClient implements HttpClient
         $statusCode = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         curl_close($handle);
 
-        if ($executed === false || $errno !== 0) {
-            throw new \RuntimeException(
-                $error !== '' ? $error : 'Could not reach the server',
-                $errno,
-            );
-        }
-
+        // Checked first: stopping an oversized body makes curl report a write
+        // error, and that must read as "bad response from Nylon", not as an
+        // unreachable server that the transport would retry.
         if ($oversized) {
             return [
                 'statusCode' => $statusCode > 0 ? $statusCode : 200,
@@ -89,6 +85,13 @@ final class CurlHttpClient implements HttpClient
                 'reasonPhrase' => 'Payload Too Large',
                 'headers' => $responseHeaders + ['x-nylon-oversized' => '1'],
             ];
+        }
+
+        if ($executed === false || $errno !== 0) {
+            throw new \RuntimeException(
+                $error !== '' ? $error : 'Could not reach the server',
+                $errno,
+            );
         }
 
         $declaredLength = $responseHeaders['content-length'] ?? null;
