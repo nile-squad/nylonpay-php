@@ -5,7 +5,8 @@ description: Use when integrating Nylon Pay into a server-side PHP app, collecti
 
 # Nylon Pay PHP SDK
 
-Server-side SDK for Nylon Pay. PHP 8.1+ with `ext-curl`, `ext-json`,
+Server-side SDK for Nylon Pay. PHP 8.3.36+, 8.4.27+ or 8.5.12+ (the releases
+that fix the two critical October 2026 PHP flaws) with `ext-curl`, `ext-json`,
 `ext-openssl`, `ext-mbstring`. Published as `nile-squad/nylonpay-php`.
 
 Integration flows (language-agnostic):
