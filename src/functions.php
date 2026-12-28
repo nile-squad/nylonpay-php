@@ -28,6 +28,26 @@ function createNylonPay(array $config): NylonPay
     return CreateNylonPay::create($config);
 }
 
+/**
+ * Create a read-only metrics client. Returns a new client on every call.
+ *
+ * Make the key under API Settings on your dashboard, with the type
+ * "Metrics (read only)".
+ *
+ * @param array{
+ *   apiKey: string,
+ *   apiSecret: string,
+ *   baseUrl?: string,
+ *   timeoutMs?: int,
+ *   httpClient?: HttpClient|null,
+ *   onError?: callable(SdkError): void|null
+ * } $config
+ */
+function createNylonMetrics(array $config): NylonMetrics
+{
+    return new NylonMetrics($config);
+}
+
 function parseError(string $error): SdkError
 {
     return ParseError::parse($error);

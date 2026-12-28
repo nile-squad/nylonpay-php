@@ -199,4 +199,33 @@ final class ReachabilityTest extends TestCase
         self::assertSame(1, $calls);
         self::assertCount(2, $reported);
     }
+
+    public function testARequestThatRunsOutOfTimeReadsAsTimeout(): void
+    {
+        $calls = 0;
+        $client = new MockHttpClient();
+        $client->setHandler(static function () use (&$calls): array {
+            $calls++;
+            throw new \RuntimeException('Operation timed out', CURLE_OPERATION_TIMEDOUT);
+        });
+
+        $transport = new Transport([
+            'apiKey' => 'npk_test',
+            'apiSecret' => 'nps_test_secret',
+            'baseUrl' => 'https://api.test/services',
+            'maxRetries' => 0,
+            'timeoutMs' => 1000,
+            'httpClient' => $client,
+        ]);
+
+        $first = ParseError::parse($transport->send(['action' => 'sdk-get-status', 'payload' => []])->error());
+        self::assertSame('TIMEOUT', $first->reason);
+        self::assertSame('The request timed out', $first->message);
+        self::assertTrue($first->retryable);
+
+        // The server still counts as down, so the next call is answered without a request.
+        $second = ParseError::parse($transport->send(['action' => 'sdk-get-status', 'payload' => []])->error());
+        self::assertSame('SERVICES_DOWN', $second->reason);
+        self::assertSame(1, $calls);
+    }
 }

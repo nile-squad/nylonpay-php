@@ -23,8 +23,8 @@ use NileSquad\NylonPay\SdkError;
 use function NileSquad\NylonPay\createNylonPay;
 
 $nylon = createNylonPay([
-    'apiKey' => 'npk_test_...',
-    'apiSecret' => 'nps_test_...',
+    'apiKey' => 'npk_...',
+    'apiSecret' => 'nps_...',
     'onError' => function (SdkError $error): void {
         if ($error->reason === 'SERVICES_DOWN') {
             error_log('Pause payment attempts: ' . $error->message);
@@ -134,6 +134,57 @@ With a sandbox key, `collectPayment`, `collectPaymentAndResolve`, `makePayout` a
 
 If both are set, `testOutcome` wins. With neither, the sandbox decides on its own. A live key rejects both. The `AndResolve` variants can wait about 2 minutes with `prompt`, so raise `maxPollDurationMs` above that if you cap polling.
 
+## Metrics
+
+Read your balances and totals from your own system: the same figures as the
+balance card on your dashboard. Metrics have their own client and their own kind
+of key. Create the key under **API Settings** on your dashboard, with the type
+**Metrics (read only)**. Owners and admins can create one, and it is a live key.
+
+```php
+use function NileSquad\NylonPay\createNylonMetrics;
+
+$metrics = createNylonMetrics([
+    'apiKey' => getenv('NYLONPAY_METRICS_KEY'),
+    'apiSecret' => getenv('NYLONPAY_METRICS_SECRET'),
+]);
+
+$result = $metrics->getMetrics();
+
+if ($result->isOk()) {
+    foreach ($result->value()['wallets'] as $wallet) {
+        echo $wallet['currency'], ' ', $wallet['balance'], PHP_EOL;
+    }
+}
+```
+
+**Read once every 5 minutes.** The limit is shared by every metrics key of your
+business. A request inside that time fails with the reason `RATE_LIMIT`, and the
+message says how long to wait. Save the answer and show it from your own system
+in between.
+
+Each wallet carries:
+
+| Field | Description |
+|---|---|
+| `country`, `currency` | Which wallet this is |
+| `balance` | The balance your dashboard shows for the wallet |
+| `netCollected` | What came in, less the fees you paid on it |
+| `netPaidOut` | What went out in payouts, with their fees |
+| `netWithdrawn` | What you withdrew, with its fees |
+| `feesPaid` | Every Nylon Pay fee on the wallet |
+| `averageProcessingTimeMs` | `all`, `successful` and `failed`, in milliseconds. `null` while no payment has finished that way |
+| `monthlyLimit` | `limit`, `used`, `reached` and `resetsAt`. `null` on a wallet with no monthly limit |
+| `accounts` | The accounts under the wallet: `id`, `name`, `status`, `currency`, `balance` |
+
+Amounts are decimal text in the wallet's own currency, for example `"1250000"` or
+`"18.75"`; use `bcadd()` and its siblings to add them up. The totals cover the
+life of the wallet. `readAt` on the answer is when the figures were read.
+
+`createNylonMetrics` takes `apiKey`, `apiSecret`, `baseUrl`, `timeoutMs`,
+`httpClient` and `onError`, with the same defaults as `createNylonPay`.
+`getMetrics` sends one request and reports the outcome.
+
 ## PaymentInstance lifecycle
 
 Events: `processing`, `success`, `failed`, `cancelled`, `error`.
@@ -153,7 +204,7 @@ Polling runs inside `wait()`. If initiation fails at the server, the instance em
 use function NileSquad\NylonPay\verifyWebhookSignature;
 
 $rawBody = file_get_contents('php://input');
-$signature = $_SERVER['HTTP_X_NYLON_SIGNATURE'] ?? '';
+$signature = $_SERVER['HTTP_X_NYLON_SIGNATURE_V2'] ?? '';
 
 $valid = verifyWebhookSignature([
     'payload' => $rawBody,
@@ -167,7 +218,8 @@ if (!$valid) {
 }
 ```
 
-Verification never throws. It returns `false` on any failure.
+The signature is the value of the `x-nylon-signature-v2` header, or of
+`x-nylon-signature`. Verification never throws. It returns `false` on any failure.
 
 ## Errors
 
@@ -191,8 +243,8 @@ composer check             # cs-check + phpstan + tests
 Integration tests load credentials from a `.env` file in the package root:
 
 ```bash
-NYLONPAY_API_KEY=npk_test_...
-NYLONPAY_API_SECRET=nps_test_...
+NYLONPAY_API_KEY=npk_...
+NYLONPAY_API_SECRET=nps_...
 NYLONPAY_BASE_URL=http://localhost:8000/api/services
 ```
 

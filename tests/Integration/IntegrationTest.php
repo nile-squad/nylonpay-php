@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace NileSquad\NylonPay\Tests\Integration;
 
+use NileSquad\NylonPay\Config;
+
+use function NileSquad\NylonPay\createNylonMetrics;
+
 use NileSquad\NylonPay\CreateNylonPay;
+use NileSquad\NylonPay\NylonMetrics;
 
 use function NileSquad\NylonPay\parseError;
 
@@ -46,6 +51,40 @@ final class IntegrationTest extends TestCase
         }
 
         return CreateNylonPay::create($config);
+    }
+
+    private static function metricsKey(): string
+    {
+        return getenv('NYLONPAY_METRICS_KEY') ?: '';
+    }
+
+    private static function metricsSecret(): string
+    {
+        return getenv('NYLONPAY_METRICS_SECRET') ?: '';
+    }
+
+    private static function hasMetricsKey(): bool
+    {
+        return getenv('NYLONPAY_TEST_MODE') === 'live'
+            && self::metricsKey() !== ''
+            && self::metricsSecret() !== '';
+    }
+
+    private static function createMetrics(string $apiKey, string $apiSecret): NylonMetrics
+    {
+        return createNylonMetrics([
+            'apiKey' => $apiKey,
+            'apiSecret' => $apiSecret,
+            'baseUrl' => getenv('NYLONPAY_BASE_URL') ?: Config::DEFAULT_BASE_URL,
+        ]);
+    }
+
+    /** Amounts carry at most four decimals, so count in ten-thousandths. */
+    private static function toTenThousandths(string $amount): int
+    {
+        [$whole, $decimals] = array_pad(explode('.', $amount, 2), 2, '');
+
+        return (int) ($whole . str_pad($decimals, 4, '0'));
     }
 
     private static function uniqueReference(): string
@@ -449,5 +488,72 @@ final class IntegrationTest extends TestCase
 
         $tx = $payment->wait();
         self::assertTrue($tx === null || isset($tx['id']));
+    }
+
+    public function testI20SandboxPaymentKeyCannotReadMetrics(): void
+    {
+        if (!self::hasCredentials()) {
+            self::markTestSkipped('NYLONPAY_API_KEY and NYLONPAY_API_SECRET required');
+        }
+
+        $result = self::createMetrics(self::apiKey(), self::apiSecret())->getMetrics();
+
+        self::assertTrue($result->isErr());
+        self::assertSame('AUTH', parseError($result->error())->reason);
+    }
+
+    public function testI21AccountBalancesAddUpToTheWallet(): void
+    {
+        if (!self::hasMetricsKey()) {
+            self::markTestSkipped('NYLONPAY_TEST_MODE=live and a metrics key required');
+        }
+
+        $result = self::createMetrics(self::metricsKey(), self::metricsSecret())->getMetrics();
+
+        self::assertTrue($result->isOk());
+        $wallets = $result->value()['wallets'];
+        self::assertNotEmpty($wallets);
+        foreach ($wallets as $wallet) {
+            $balances = array_map(self::toTenThousandths(...), array_column($wallet['accounts'], 'balance'));
+            self::assertSame(self::toTenThousandths($wallet['balance']), array_sum($balances));
+        }
+    }
+
+    public function testI22MetricsKeyMovesNoMoney(): void
+    {
+        if (!self::hasMetricsKey()) {
+            self::markTestSkipped('NYLONPAY_TEST_MODE=live and a metrics key required');
+        }
+
+        $sdk = CreateNylonPay::create([
+            'apiKey' => self::metricsKey(),
+            'apiSecret' => self::metricsSecret(),
+            'baseUrl' => getenv('NYLONPAY_BASE_URL') ?: Config::DEFAULT_BASE_URL,
+            'force' => true,
+        ]);
+        $customer = ['name' => 'Test', 'phoneNumber' => self::testPhone()];
+
+        $collection = $sdk->collectPaymentAndResolve([
+            'amount' => 1000,
+            'currency' => 'UGX',
+            'customer' => $customer,
+            'description' => 'metrics key',
+        ]);
+        self::assertTrue($collection->isErr());
+        self::assertSame('AUTH', parseError($collection->error())->reason);
+
+        $payout = $sdk->makePayoutAndResolve([
+            'amount' => 5000,
+            'currency' => 'UGX',
+            'customer' => $customer,
+            'destination' => [
+                'accountHolderName' => 'Test',
+                'accountNumber' => self::testPhone(),
+                'phone' => self::testPhone(),
+            ],
+            'description' => 'metrics key',
+        ]);
+        self::assertTrue($payout->isErr());
+        self::assertSame('AUTH', parseError($payout->error())->reason);
     }
 }

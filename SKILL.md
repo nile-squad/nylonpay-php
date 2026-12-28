@@ -1,6 +1,6 @@
 ---
 name: nylonpay-php
-description: Use when integrating Nylon Pay into a server-side PHP app, collecting payments, sending payouts, checking transaction status, verifying phone numbers, creating hosted invoices, or verifying webhook signatures via the nile-squad/nylonpay-php SDK.
+description: Use when integrating Nylon Pay into a server-side PHP app, collecting payments, sending payouts, checking transaction status, verifying phone numbers, creating hosted invoices, reading balances and totals, or verifying webhook signatures via the nile-squad/nylonpay-php SDK.
 ---
 
 # Nylon Pay PHP SDK
@@ -95,6 +95,7 @@ return `Result` errors as strings, use `parseError()`.
 | Pre-validate phone / get name | `verifyPhone` | `Result` |
 | Hosted payment link (cards, Level 2 KYC) | `createInvoice` | `Result` with `paymentLink` |
 | Authenticate webhook | `verifyWebhookSignature` | `bool` |
+| Read balances and totals | `getMetrics` on the metrics client | `Result` with `wallets` |
 
 Prefer `*AndResolve` for simple request/response flows.
 
@@ -110,8 +111,6 @@ $payment = $nylon->collectPayment([
     ],
     'description' => 'Order #1234',
     'method' => 'mobileMoney',
-    // optional; omit to auto-generate a UUID v4
-    'reference' => '550e8400-e29b-41d4-a716-446655440000',
 ]);
 
 $payment->on('success', function (array $data): void {
@@ -130,7 +129,7 @@ Also: `once`, `off`, `wait`.
 
 Use `onError` in `createNylonPay` for one handler across all operations. A
 `NETWORK` error means this machine is offline. `SERVICES_DOWN` means Nylon Pay did
-not complete the request.
+not complete the request. `TIMEOUT` means the answer took longer than `timeoutMs`.
 
 ## Webhooks
 
@@ -140,7 +139,7 @@ Verify on the **raw request body**:
 use function NileSquad\NylonPay\verifyWebhookSignature;
 
 $rawBody = file_get_contents('php://input');
-$signature = $_SERVER['HTTP_X_NYLON_SIGNATURE'] ?? '';
+$signature = $_SERVER['HTTP_X_NYLON_SIGNATURE_V2'] ?? '';
 
 $valid = verifyWebhookSignature([
     'payload' => $rawBody,
@@ -154,7 +153,35 @@ if (!$valid) {
 }
 ```
 
-Verification never throws, it returns `false` on any failure.
+The signature is the value of the `x-nylon-signature-v2` header, or of
+`x-nylon-signature`. Verification never throws, it returns `false` on any failure.
+
+## Metrics
+
+Balances and totals come from a separate client with its own kind of key, type
+**Metrics (read only)** under API Settings on the dashboard:
+
+```php
+use function NileSquad\NylonPay\createNylonMetrics;
+
+$metrics = createNylonMetrics([
+    'apiKey' => getenv('NYLONPAY_METRICS_KEY'),
+    'apiSecret' => getenv('NYLONPAY_METRICS_SECRET'),
+]);
+$result = $metrics->getMetrics();
+if ($result->isOk()) {
+    ['wallets' => $wallets, 'readAt' => $readAt] = $result->value();
+}
+```
+
+- Live only. A payment key or a sandbox key on this client returns `AUTH`, and so
+  does a metrics key on `createNylonPay`.
+- One read every 5 minutes for each business. Sooner returns `RATE_LIMIT`. Read on
+  a schedule, save the answer, and show the saved copy.
+- Amounts are decimal strings such as `"18.75"`. Keep them as strings or use
+  `bcmath`; a `(float)` cast can lose cents.
+- An account `status` is `"active"` or `"suspended"` today. Treat any other value
+  as not active.
 
 ## Gotchas
 

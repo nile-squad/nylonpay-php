@@ -31,21 +31,7 @@ final class CreateNylonPay
      */
     public static function create(array $config): NylonPay
     {
-        if (!isset($config['apiKey']) || $config['apiKey'] === '') {
-            throw new \InvalidArgumentException('apiKey is required');
-        }
-
-        if (!str_starts_with($config['apiKey'], 'npk_')) {
-            throw new \InvalidArgumentException('apiKey must start with "npk_"');
-        }
-
-        if (!isset($config['apiSecret']) || $config['apiSecret'] === '') {
-            throw new \InvalidArgumentException('apiSecret is required');
-        }
-
-        if (!str_starts_with($config['apiSecret'], 'nps_')) {
-            throw new \InvalidArgumentException('apiSecret must start with "nps_"');
-        }
+        CheckCredentials::check($config);
 
         $baseUrl = $config['baseUrl'] ?? Config::DEFAULT_BASE_URL;
         $secretHash = substr(hash('sha256', $config['apiSecret']), 0, 16);

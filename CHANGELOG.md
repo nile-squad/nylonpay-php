@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+Upgrading from 0.4.0.
+
+### Added
+
+- `createNylonMetrics(['apiKey' => ..., 'apiSecret' => ...])` returns a client with one operation, `getMetrics()`: every wallet in your business with its balance, totals, average processing times, monthly limit and accounts, the same figures as the balance card on your dashboard. It takes a key of the type **Metrics (read only)**, created under API Settings. Nylon Pay answers once every 5 minutes for each business; sooner returns `RATE_LIMIT`. Amounts are decimal strings.
+- `verifyWebhookSignature` accepts the longer HMAC-SHA-512 signature (128 lowercase hex characters) that every webhook carries in `x-nylon-signature-v2`, beside the one in `x-nylon-signature`.
+
+### Fixed
+
+- A request that runs past `timeoutMs` now returns `TIMEOUT`, as in every other Nylon Pay SDK. It returned `SERVICES_DOWN` before. If you branch on `SERVICES_DOWN` to catch slow answers, add `TIMEOUT`.
+
 ## 0.4.0
 
 Upgrading from 0.3.0.

@@ -87,5 +87,6 @@ final class Config
         'listTransactions' => 'sdk-list-transactions',
         'verifyPhone' => 'sdk-verify-phone',
         'createInvoice' => 'sdk-create-invoice',
+        'getMetrics' => 'sdk-get-metrics',
     ];
 }

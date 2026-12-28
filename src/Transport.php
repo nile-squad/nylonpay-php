@@ -225,6 +225,10 @@ final class Transport
             $reason = Reachability::classifyError($error->getMessage(), (int) $error->getCode());
             $this->reachability->noteDown($reason);
 
+            if ((int) $error->getCode() === CURLE_OPERATION_TIMEDOUT) {
+                return $this->errorResult(new SdkError('TIMEOUT', 'The request timed out', true));
+            }
+
             return $this->errorResult(Reachability::sdkError($reason));
         }
     }

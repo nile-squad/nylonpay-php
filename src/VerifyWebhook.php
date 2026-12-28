@@ -15,6 +15,13 @@ final class VerifyWebhook
     public const DISABLE_FRESHNESS_CHECK = -1;
 
     /**
+     * Every webhook carries two signatures of the same body:
+     * `x-nylon-signature-v2` (HMAC-SHA512, 128 characters) and
+     * `x-nylon-signature` (HMAC-SHA256, 64 characters).
+     */
+    private const HASH_BY_SIGNATURE_LENGTH = [64 => 'sha256', 128 => 'sha512'];
+
+    /**
      * @param array{
      *   payload: string|resource,
      *   signature: string,
@@ -26,22 +33,19 @@ final class VerifyWebhook
     {
         try {
             $payloadBytes = self::toPayloadBytes($input['payload']);
-            $expectedSignature = hash_hmac('sha256', $payloadBytes, $input['secret']);
             $signature = $input['signature'];
 
-            if ($signature !== strtolower($signature)) {
+            // Lowercase hex is the one form Nylon Pay sends. Uppercase hex is refused.
+            if (!preg_match('/^[0-9a-f]+$/D', $signature)) {
                 return false;
             }
 
-            if (!preg_match('/^[0-9a-f]{64}$/', $signature)) {
+            $hash = self::HASH_BY_SIGNATURE_LENGTH[strlen($signature)] ?? null;
+            if ($hash === null) {
                 return false;
             }
 
-            if (strlen($signature) !== strlen($expectedSignature)) {
-                return false;
-            }
-
-            if (!hash_equals($expectedSignature, $signature)) {
+            if (!hash_equals(hash_hmac($hash, $payloadBytes, $input['secret']), $signature)) {
                 return false;
             }
 
