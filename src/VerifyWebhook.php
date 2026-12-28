@@ -24,7 +24,7 @@ final class VerifyWebhook
     /**
      * @param array{
      *   payload: string|resource,
-     *   signature: string,
+     *   signature: string|null,
      *   secret: string,
      *   toleranceSeconds?: int|null
      * } $input
@@ -32,11 +32,17 @@ final class VerifyWebhook
     public static function verify(array $input): bool
     {
         try {
+            // An empty secret would let anyone sign a webhook that passes
+            if ($input['secret'] === '') {
+                return false;
+            }
+
             $payloadBytes = self::toPayloadBytes($input['payload']);
             $signature = $input['signature'];
 
-            // Lowercase hex is the one form Nylon Pay sends. Uppercase hex is refused.
-            if (!preg_match('/^[0-9a-f]+$/D', $signature)) {
+            // Lowercase hex is the one form Nylon Pay sends. Uppercase hex is refused,
+            // and so is a missing header.
+            if ($signature === null || !preg_match('/^[0-9a-f]+$/D', $signature)) {
                 return false;
             }
 

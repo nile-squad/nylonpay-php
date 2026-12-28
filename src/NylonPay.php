@@ -387,7 +387,7 @@ final class NylonPay
     /**
      * @param array{
      *   payload: string|resource,
-     *   signature: string,
+     *   signature: string|null,
      *   secret: string,
      *   toleranceSeconds?: int|null
      * } $input

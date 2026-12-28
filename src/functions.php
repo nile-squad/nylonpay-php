@@ -56,7 +56,7 @@ function parseError(string $error): SdkError
 /**
  * @param array{
  *   payload: string|resource,
- *   signature: string,
+ *   signature: string|null,
  *   secret: string,
  *   toleranceSeconds?: int|null
  * } $input

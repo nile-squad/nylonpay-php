@@ -12,6 +12,7 @@ Upgrading from 0.4.0.
 ### Fixed
 
 - A request that runs past `timeoutMs` now returns `TIMEOUT`, as in every other Nylon Pay SDK. It returned `SERVICES_DOWN` before. If you branch on `SERVICES_DOWN` to catch slow answers, add `TIMEOUT`.
+- `verifyWebhookSignature` returns `false` when `secret` is empty, so a webhook secret you forgot to set never accepts a webhook.
 
 ## 0.4.0
 

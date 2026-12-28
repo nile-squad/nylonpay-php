@@ -148,6 +148,19 @@ final class SecurityTest extends TestCase
         self::assertFalse($check($bodyBytes, ''));
     }
 
+    public function testS8EmptySecretRefused(): void
+    {
+        $bodyBytes = json_encode(['timestamp' => (string) (int) floor(microtime(true) * 1000)], JSON_THROW_ON_ERROR);
+
+        foreach (['sha256', 'sha512'] as $hash) {
+            self::assertFalse(verifyWebhookSignature([
+                'payload' => $bodyBytes,
+                'signature' => hash_hmac($hash, $bodyBytes, ''),
+                'secret' => '',
+            ]));
+        }
+    }
+
     public function testS10MissingSignatureFailsClosed(): void
     {
         $client = new MockHttpClient();
